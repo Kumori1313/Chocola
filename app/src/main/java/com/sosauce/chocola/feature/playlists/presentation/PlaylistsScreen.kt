@@ -2,7 +2,6 @@
 
 package com.sosauce.chocola.feature.playlists.presentation
 
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -38,8 +37,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -58,6 +55,7 @@ import com.sosauce.chocola.feature.playlists.presentation.components.EditPlaylis
 import com.sosauce.chocola.feature.playlists.presentation.components.FavoritePlaylistItem
 import com.sosauce.chocola.feature.playlists.presentation.components.PlaylistItem
 import com.sosauce.chocola.feature.playlists.presentation.model.PlaylistUi
+import com.sosauce.chocola.feature.playlists.presentation.model.exportTrackIds
 import com.sosauce.nekobites.animations.ToggleAnimatedFab
 import com.sosauce.nekobites.components.LoadingBox
 import com.sosauce.nekobites.components.NoXFound
@@ -76,8 +74,6 @@ fun SharedTransitionScope.PlaylistsScreen(
     onNavigate: (Screen) -> Unit,
     onHandlePlayerAction: (PlayerActions) -> Unit,
 ) {
-    val context = LocalContext.current
-    val resources = LocalResources.current
     var showPlaylistCreatorDialog by remember { mutableStateOf(false) }
     val lazyState = rememberLazyListState()
     var fabMenuExpanded by remember { mutableStateOf(false) }
@@ -87,18 +83,7 @@ fun SharedTransitionScope.PlaylistsScreen(
 
     val importPlaylistLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            uri?.let {
-                if (!it.toString().endsWith(".m3u")) {
-                    Toast.makeText(
-                        context,
-                        resources.getString(R.string.not_m3u_file),
-                        Toast.LENGTH_LONG
-                    ).show()
-                } else {
-                    onHandlePlaylistAction(PlaylistActions.ImportM3uPlaylist(it))
-                }
-            }
-
+            if (uri != null) onHandlePlaylistAction(PlaylistActions.ImportM3uPlaylist(uri))
         }
 
     if (showPlaylistCreatorDialog) {
@@ -337,7 +322,7 @@ private fun playlistSelectActions(
                 onHandlePlaylistAction(
                     PlaylistActions.ExportM3uPlaylist(
                         uri = it,
-                        tracks = playlist.tracks.mapTo(mutableSetOf()) { it.mediaId }
+                        tracks = playlist.exportTrackIds
                     )
                 )
             }

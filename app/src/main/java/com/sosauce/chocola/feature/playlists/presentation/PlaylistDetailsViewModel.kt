@@ -14,7 +14,6 @@ import com.sosauce.chocola.core.domain.library.ordered
 import com.sosauce.chocola.core.domain.library.search
 import com.sosauce.chocola.core.domain.model.CuteTrack
 import com.sosauce.chocola.feature.playlists.presentation.model.PlaylistUi
-import com.sosauce.chocola.feature.playlists.presentation.model.toEntity
 import com.sosauce.chocola.feature.playlists.presentation.model.toUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,7 +46,8 @@ class PlaylistDetailsViewModel(
         searchQuery
     ) { playlist, tracks, settings, tracksSettings, query ->
         val playlistUi = playlist.toUi(tracks)
-        val orderedTracks = playlistUi.tracks.ordered(tracksSettings)
+        val orderedTracks = if (playlistUi.useManualOrder) playlistUi.manualTracks
+        else playlistUi.tracks.ordered(tracksSettings)
 
         PlaylistDetailsState(
             isLoading = false,
@@ -69,10 +69,16 @@ class PlaylistDetailsViewModel(
                 }
             }
 
-            is PlaylistActions.UpsertPlaylist -> {
-                viewModelScope.launch(Dispatchers.IO) {
-                    dao.upsertPlaylist(action.playlist.toEntity())
-                }
+            is PlaylistActions.RemoveTracks -> viewModelScope.launch(Dispatchers.IO) {
+                dao.removeTracks(id, action.mediaIds)
+            }
+
+            is PlaylistActions.SetManualSort -> viewModelScope.launch(Dispatchers.IO) {
+                dao.setManualSort(id, action.enabled)
+            }
+
+            is PlaylistActions.SaveManualOrder -> viewModelScope.launch(Dispatchers.IO) {
+                dao.saveManualOrder(id, action.mediaIds)
             }
 
             else -> Unit

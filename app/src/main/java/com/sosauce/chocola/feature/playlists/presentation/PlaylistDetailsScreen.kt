@@ -19,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,6 +48,7 @@ import com.sosauce.chocola.core.presentation.util.selfAlignHorizontally
 import com.sosauce.chocola.core.presentation.util.toPaletteStyle
 import com.sosauce.chocola.feature.playlists.presentation.components.EmptyPlaylist
 import com.sosauce.chocola.feature.playlists.presentation.components.PlaylistHeader
+import com.sosauce.chocola.feature.playlists.presentation.components.ReorderPlaylistDialog
 import com.sosauce.nekobites.components.LoadingBox
 import com.sosauce.nekobites.components.SelectOverlayAction
 import com.sosauce.sweetselect.rememberSweetSelectState
@@ -68,10 +71,7 @@ fun SharedTransitionScope.PlaylistDetailsScreen(
     val paletteStyle by rememberPaletteStyle()
     val multiSelectState = rememberSweetSelectState<CuteTrack>()
     val activeTrackId = remember(musicState.track) { musicState.track.mediaId }
-
-
-
-
+    var showReorder by remember(state.playlist.id) { mutableStateOf(false) }
 
     DynamicMaterialExpressiveTheme(
         state = rememberDynamicMaterialThemeState(
@@ -82,6 +82,16 @@ fun SharedTransitionScope.PlaylistDetailsScreen(
             style = paletteStyle.toPaletteStyle()
         )
     ) {
+        if (showReorder) {
+            ReorderPlaylistDialog(
+                tracks = state.playlist.manualTracks,
+                onDismiss = { showReorder = false },
+                onSave = { ids ->
+                    onHandlePlaylistAction(PlaylistActions.SaveManualOrder(ids))
+                    showReorder = false
+                }
+            )
+        }
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
@@ -106,7 +116,14 @@ fun SharedTransitionScope.PlaylistDetailsScreen(
                             modifier = Modifier.selfAlignHorizontally(),
                             backButton = { CuteSearchbarDefaults.BackButton(onNavigateBack) },
                             sortMenu = {
-                                CuteSearchbarDefaults.PlaylistTrackSortPopupContent()
+                                CuteSearchbarDefaults.PlaylistTrackSortPopupContent(
+                                    manual = state.playlist.useManualOrder,
+                                    canReorder = state.playlist.manualTracks.size > 1,
+                                    onManualChange = {
+                                        onHandlePlaylistAction(PlaylistActions.SetManualSort(it))
+                                    },
+                                    onReorder = { showReorder = true }
+                                )
                             }
                         )
                     }
@@ -165,10 +182,9 @@ fun SharedTransitionScope.PlaylistDetailsScreen(
                                     icon = R.drawable.playlist_remove,
                                     onClick = {
                                         onHandlePlaylistAction(
-                                            PlaylistActions.UpsertPlaylist(
-                                                state.playlist.copy(
-                                                    tracks = state.playlist.tracks.filterNot { it.mediaId == track.mediaId }
-                                                )
+                                            PlaylistActions.RemoveTracks(
+                                                playlistId = state.playlist.id,
+                                                mediaIds = setOf(track.mediaId)
                                             )
                                         )
                                     }
@@ -182,10 +198,9 @@ fun SharedTransitionScope.PlaylistDetailsScreen(
                                     icon = R.drawable.playlist_remove,
                                     onClick = {
                                         onHandlePlaylistAction(
-                                            PlaylistActions.UpsertPlaylist(
-                                                state.playlist.copy(
-                                                    tracks = state.playlist.tracks.filterNot { it.mediaId == track.mediaId }
-                                                )
+                                            PlaylistActions.RemoveTracks(
+                                                playlistId = state.playlist.id,
+                                                mediaIds = setOf(track.mediaId)
                                             )
                                         )
                                     }

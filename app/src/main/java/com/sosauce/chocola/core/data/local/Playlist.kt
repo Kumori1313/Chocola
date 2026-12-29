@@ -1,5 +1,6 @@
 package com.sosauce.chocola.core.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -13,5 +14,9 @@ data class Playlist(
     val color: Int = -1,
     val tags: Set<String> = emptySet(),
     val isFavorite: Boolean = false,
-    val banner: String = ""
+    val banner: String = "",
+    @ColumnInfo(defaultValue = "'[]'")
+    val manualOrder: List<String> = emptyList(),
+    @ColumnInfo(defaultValue = "0")
+    val useManualOrder: Boolean = false
 )

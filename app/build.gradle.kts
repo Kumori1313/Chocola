@@ -28,11 +28,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.sosauce.cutemusic"
+        applicationId = "com.sosauce.cutemusic.custom"
         minSdk = 28
         targetSdk = 37
-        versionCode = 50017
-        versionName = "4.5.2"
+        versionCode = 50018
+        versionName = "4.5.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true

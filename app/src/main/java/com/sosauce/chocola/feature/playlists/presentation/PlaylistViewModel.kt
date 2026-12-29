@@ -5,8 +5,6 @@ package com.sosauce.chocola.feature.playlists.presentation
 import android.app.Application
 import android.content.ContentResolver
 import android.net.Uri
-import android.os.Environment
-import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.foundation.text.input.TextFieldState
@@ -22,6 +20,8 @@ import com.sosauce.chocola.core.data.local.Playlist
 import com.sosauce.chocola.core.data.local.PlaylistDao
 import com.sosauce.chocola.core.data.local.ordered
 import com.sosauce.chocola.core.domain.util.combine
+import com.sosauce.chocola.feature.playlists.data.M3uImport
+import com.sosauce.chocola.feature.playlists.data.M3uImporter
 import com.sosauce.chocola.feature.playlists.presentation.model.PlaylistUi
 import com.sosauce.chocola.feature.playlists.presentation.model.toEntity
 import com.sosauce.chocola.feature.playlists.presentation.model.toUi
@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 
 class PlaylistViewModel(
@@ -102,58 +103,27 @@ class PlaylistViewModel(
 
             is PlaylistActions.UpsertPlaylist -> {
                 viewModelScope.launch(Dispatchers.IO) {
-                    dao.upsertPlaylist(action.playlist.withStoredBanner().toEntity())
+                    dao.updateMetadata(action.playlist.withStoredBanner().toEntity())
                 }
             }
 
-            is PlaylistActions.AddTracksToPlaylist -> {
-                viewModelScope.launch(Dispatchers.IO) {
-                    val playlist = action.playlist.toEntity()
-                    dao.upsertPlaylist(playlist.copy(musics = playlist.musics + action.mediaIds))
-                }
+            is PlaylistActions.AddTracksToPlaylist -> viewModelScope.launch(Dispatchers.IO) {
+                dao.addTracks(action.playlist.id, action.mediaIds)
             }
 
-            is PlaylistActions.ImportM3uPlaylist -> {
-
-                val tracksFromFile = mutableSetOf<String>()
-
-                viewModelScope.launch(Dispatchers.IO) {
-                    val playlistFolder = File(
-                        Environment.getExternalStorageDirectory(),
-                        DocumentsContract.getDocumentId(action.uri).substringAfter(':')
-                            .substringBeforeLast('/', "")
-                    )
-                    application.contentResolver.openInputStream(action.uri)?.bufferedReader()
-                        ?.useLines { lines ->
-                            for (line in lines) {
-                                if (line.isBlank() || line.startsWith('#')) continue
-                                val path =
-                                    if (line.startsWith('/')) line else playlistFolder.resolve(line)
-                                        .normalize().path
-                                tracksFromFile.add(getMediaIdFromFilePath(path))
-                            }
-
-                        }
-
-                    val playlist = Playlist(
-                        emoji = "",
-                        name = action.uri.path?.substringAfterLast('/')?.substringBeforeLast('.')
-                            ?: "Imported playlist",
-                        musics = tracksFromFile,
-                        color = -1,
-                        tags = emptySet()
-                    )
-
-                    dao.upsertPlaylist(playlist)
-                }
+            is PlaylistActions.ImportM3uPlaylist -> viewModelScope.launch(Dispatchers.IO) {
+                importPlaylist(action.uri)
             }
+
+            is PlaylistActions.RemoveTracks, is PlaylistActions.SaveManualOrder,
+            is PlaylistActions.SetManualSort -> Unit
 
             is PlaylistActions.ExportM3uPlaylist -> {
                 viewModelScope.launch(Dispatchers.IO) {
                     application.contentResolver.openOutputStream(action.uri)?.bufferedWriter()
                         ?.use { writer ->
                             action.tracks.forEach { track ->
-                                writer.write("${getFilePathFromMediaId(track)}\n")
+                                getFilePathFromMediaId(track)?.let { writer.write("$it\n") }
                             }
                         }
                     withContext(Dispatchers.Main) {
@@ -189,33 +159,39 @@ class PlaylistViewModel(
         if (scheme == ContentResolver.SCHEME_FILE) path?.let { File(it).delete() }
     }
 
-    private fun getMediaIdFromFilePath(filePath: String): String {
-        val projection = arrayOf(
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.DATA
-        )
-
-        val selection = "${MediaStore.Audio.Media.DATA} = ?"
-        val selectionArgs = arrayOf(filePath)
-
-        application.contentResolver.query(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            projection,
-            selection,
-            selectionArgs,
-            null
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-                val id = cursor.getLong(idColumn)
-                return id.toString()
+    private suspend fun importPlaylist(uri: Uri) {
+        val message = try {
+            when (val result = M3uImporter(application).read(uri)) {
+                M3uImport.UnsupportedFile -> application.getString(R.string.not_m3u_file)
+                is M3uImport.Tracks -> {
+                    if (result.mediaIds.isEmpty()) {
+                        application.getString(R.string.playlist_import_no_matches)
+                    } else {
+                        dao.upsertPlaylist(Playlist(
+                            name = result.name?.takeIf { it.isNotBlank() }
+                                ?: application.getString(R.string.imported_playlist),
+                            musics = result.mediaIds,
+                            useManualOrder = true
+                        ))
+                        application.getString(
+                            R.string.playlist_import_result, result.mediaIds.size, result.unmatched
+                        )
+                    }
+                }
             }
+        } catch (_: IOException) {
+            application.getString(R.string.playlist_import_unreadable)
+        } catch (_: SecurityException) {
+            application.getString(R.string.playlist_import_unreadable)
+        } catch (_: IllegalArgumentException) {
+            application.getString(R.string.playlist_import_unreadable)
         }
-
-        return ""
+        withContext(Dispatchers.Main) {
+            Toast.makeText(application, message, Toast.LENGTH_LONG).show()
+        }
     }
 
-    private fun getFilePathFromMediaId(mediaId: String): String {
+    private fun getFilePathFromMediaId(mediaId: String): String? {
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.DATA
@@ -238,7 +214,7 @@ class PlaylistViewModel(
             }
         }
 
-        return ""
+        return null
     }
 }
 

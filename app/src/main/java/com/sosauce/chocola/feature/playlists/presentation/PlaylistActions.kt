@@ -16,9 +16,13 @@ sealed interface PlaylistActions {
         val mediaIds: List<String>
     ) : PlaylistActions
 
+    data class RemoveTracks(val playlistId: Int, val mediaIds: Set<String>) : PlaylistActions
+    data class SetManualSort(val enabled: Boolean) : PlaylistActions
+    data class SaveManualOrder(val mediaIds: List<String>) : PlaylistActions
+
     data class ImportM3uPlaylist(val uri: Uri) : PlaylistActions
     data class ExportM3uPlaylist(
         val uri: Uri,
-        val tracks: Set<String>
+        val tracks: List<String>
     ) : PlaylistActions
 }

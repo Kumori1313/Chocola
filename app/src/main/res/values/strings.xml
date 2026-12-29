@@ -2,7 +2,7 @@
 <resources>
     <string name="add_favorite">Add to favorites</string>
     <string name="remove_favorite">Remove from favorites</string>
-    <string name="app_name" translatable="false">Chocola</string>
+    <string name="app_name" translatable="false">Chocola Custom</string>
     <string name="theme">Theme</string>
     <string name="settings">Settings</string>
     <string name="dark_mode">Dark</string>
@@ -73,7 +73,16 @@
     <string name="click_hint">Click me!</string>
     <string name="no_of_grids">Number of grids</string>
     <string name="show_shuffle_btn">Show shuffle button</string>
-    <string name="not_m3u_file">Not a m3u file!</string>
+    <string name="not_m3u_file">Select an M3U or M3U8 playlist.</string>
+    <string name="imported_playlist">Imported playlist</string>
+    <string name="playlist_import_no_matches">No tracks in this playlist matched your music library.</string>
+    <string name="playlist_import_unreadable">Could not read the playlist or music library.</string>
+    <string name="playlist_import_result">Tracks imported: %1$d. Unmatched entries: %2$d.</string>
+    <string name="playlist_sort_manual">Manual</string>
+    <string name="playlist_reorder_tracks">Reorder tracks</string>
+    <string name="playlist_drag_track">Drag to reorder</string>
+    <string name="playlist_move_track_up">Move up</string>
+    <string name="playlist_move_track_down">Move down</string>
     <string name="m3u_saved_good">m3u file saved successfully!</string>
     <string name="import_playlist">Import playlist</string>
     <string name="export_playlist">Export playlist</string>

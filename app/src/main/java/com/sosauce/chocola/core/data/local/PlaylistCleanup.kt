@@ -39,20 +39,11 @@ class PlaylistCleanup(
                 while (cursor.moveToNext()) {
                     existingMediaIds.add(cursor.getString(idColumn))
                 }
-            }
+            } ?: return@collectLatest
 
             playlists.forEach { playlist ->
-                val cleanedMusics = playlist.musics.filterTo(mutableSetOf()) { id ->
-                    existingMediaIds.contains(id)
-                }
-                val newPlaylist = playlist.copy(
-                    musics = cleanedMusics
-                )
-
-                // means there's IDs to delete
-                if (cleanedMusics.size != playlist.musics.size) {
-                    playlistDao.upsertPlaylist(newPlaylist)
-                }
+                val missingIds = playlist.musics - existingMediaIds
+                if (missingIds.isNotEmpty()) playlistDao.removeTracks(playlist.id, missingIds)
             }
         }
     }

@@ -4,6 +4,12 @@ import androidx.room.TypeConverter
 import kotlinx.serialization.json.Json
 
 class MediaItemConverter {
+    @TypeConverter
+    fun encodeOrder(mediaIds: List<String>): String = Json.encodeToString(mediaIds)
+
+    @TypeConverter
+    fun decodeOrder(value: String): List<String> = Json.decodeFromString(value)
+
 
 
     @TypeConverter

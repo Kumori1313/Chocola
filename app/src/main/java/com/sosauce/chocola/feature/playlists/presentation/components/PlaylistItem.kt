@@ -52,6 +52,7 @@ import com.sosauce.chocola.core.presentation.components.MoreOptions
 import com.sosauce.chocola.core.presentation.components.dialogs.PlaylistDeletionDialog
 import com.sosauce.chocola.feature.playlists.presentation.PlaylistActions
 import com.sosauce.chocola.feature.playlists.presentation.model.PlaylistUi
+import com.sosauce.chocola.feature.playlists.presentation.model.exportTrackIds
 import com.sosauce.nekobites.components.AnimatedSelectedIcon
 import sv.lib.squircleshape.CornerSmoothing
 import sv.lib.squircleshape.SquircleShape
@@ -79,7 +80,7 @@ fun PlaylistItem(
                 onHandlePlaylistActions(
                     PlaylistActions.ExportM3uPlaylist(
                         uri = it,
-                        tracks = playlist.tracks.mapTo(mutableSetOf()) { it.mediaId }
+                        tracks = playlist.exportTrackIds
                     )
                 )
             }

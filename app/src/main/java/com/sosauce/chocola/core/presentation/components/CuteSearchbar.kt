@@ -883,7 +883,12 @@ object CuteSearchbarDefaults {
     }
 
     @Composable
-    fun PlaylistTrackSortPopupContent() {
+    fun PlaylistTrackSortPopupContent(
+        manual: Boolean,
+        canReorder: Boolean,
+        onManualChange: (Boolean) -> Unit,
+        onReorder: () -> Unit
+    ) {
 
         var trackSort by rememberPlaylistTrackSort()
         var sortTracksAsc by rememberSortPlaylistTracksAscending()
@@ -899,19 +904,36 @@ object CuteSearchbarDefaults {
             content = {
                 sorts.forEachIndexed { i, (sort, text) ->
                     SelectableDropdownMenuItem(
-                        selected = trackSort == sort.ordinal,
-                        onClick = { trackSort = sort.ordinal },
-                        shapes = MenuDefaults.itemShape(i, sorts.size),
+                        selected = !manual && trackSort == sort.ordinal,
+                        onClick = {
+                            trackSort = sort.ordinal
+                            onManualChange(false)
+                        },
+                        shapes = MenuDefaults.itemShape(i, sorts.size + 1),
                         colors = MenuDefaults.selectableItemColors(),
                         text = { Text(stringResource(text)) }
                     )
                 }
+                SelectableDropdownMenuItem(
+                    selected = manual,
+                    onClick = { onManualChange(true) },
+                    shapes = MenuDefaults.itemShape(sorts.size, sorts.size + 1),
+                    colors = MenuDefaults.selectableItemColors(),
+                    text = { Text(stringResource(R.string.playlist_sort_manual)) }
+                )
             }
         )
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-        SortingButtons(
-            ascending = sortTracksAsc,
-            onChangeSort = { sortTracksAsc = it }
+        if (!manual) {
+            SortingButtons(
+                ascending = sortTracksAsc,
+                onChangeSort = { sortTracksAsc = it }
+            )
+        }
+        DropdownMenuItem(
+            enabled = canReorder,
+            onClick = onReorder,
+            text = { Text(stringResource(R.string.playlist_reorder_tracks)) }
         )
     }
 

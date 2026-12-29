@@ -12,6 +12,7 @@ import com.sosauce.chocola.core.data.local.FavoritesDatabase
 import com.sosauce.chocola.core.data.local.MIGRATION_1_2
 import com.sosauce.chocola.core.data.local.MIGRATION_2_3
 import com.sosauce.chocola.core.data.local.MIGRATION_3_4
+import com.sosauce.chocola.core.data.local.MIGRATION_4_5
 import com.sosauce.chocola.core.data.local.PlaylistCleanup
 import com.sosauce.chocola.core.data.local.PlaylistDatabase
 import com.sosauce.chocola.core.data.lyrics.LyricsParser
@@ -52,7 +53,7 @@ val appModule = module {
         )
             .addMigrations(MIGRATION_1_2)
             .addMigrations(MIGRATION_2_3)
-            .addMigrations(MIGRATION_3_4)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
             //.addCallback(DEFAULT_PLAYLISTS_CALLBACK)
             .build()
             .dao
